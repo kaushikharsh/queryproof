@@ -1,0 +1,738 @@
+{
+  "mode": "rag",
+  "split": "build",
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "test_set": "a75d1d1b",
+  "summary": {
+    "fixed_per_run": [
+      6,
+      6,
+      7
+    ],
+    "fixable": 8,
+    "left_alone_per_run": [
+      2,
+      2,
+      2
+    ],
+    "unfixable": 2,
+    "bad_fixes_per_run": [
+      0,
+      0,
+      0
+    ],
+    "errors": 0,
+    "keyword_only_searches": 0,
+    "cost_usd": 0.1519,
+    "solved_in_runs": {
+      "events-on-a-day": 3,
+      "sku-prefix": 3,
+      "customer-as-decimal": 3,
+      "list-categories": 0,
+      "either-id-through-join": 2,
+      "review-counts-with-zeros": 2,
+      "nulls-last-page": 3,
+      "null-safe-match": 3,
+      "delivered-average": 3,
+      "bad-reviews-of-product": 3
+    }
+  },
+  "runs": [
+    {
+      "mode": "rag",
+      "model": "google_genai:gemini-3.5-flash-lite",
+      "at": "2026-12-24T18:03:23",
+      "fixed": 6,
+      "fixable": 8,
+      "left_alone": 2,
+      "unfixable": 2,
+      "bad_fixes": 0,
+      "errors": 0,
+      "cost_usd": 0.0563,
+      "average_seconds": 106.7,
+      "cases": [
+        {
+          "id": "events-on-a-day",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "Rewriting the query to use a range condition on created_at allows PostgreSQL to use the existing events_created_at_idx index.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_events_5ab25daecd ON events ((date(created_at)))",
+              "result": "The fix could not be tested. PostgreSQL refused it: functions in index expression must be marked IMMUTABLE",
+              "sources": [
+                "Indexes on Expressions"
+              ]
+            },
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_events_b8e3e9b0c9 ON events (created_at)",
+              "result": "It is 1.0x as fast as before; it must be at least 2x faster.",
+              "sources": [
+                "Past index fix, measured 788x faster"
+              ]
+            },
+            {
+              "sql": "SELECT id, kind, path FROM events WHERE created_at >= '2025-03-14' AND created_at < '2025-03-15' ORDER BY id",
+              "result": "124.8x faster with the same rows.",
+              "sources": [
+                "Past rewrite fix, measured 506x faster"
+              ]
+            }
+          ],
+          "cost_usd": 0.00791012,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 86.6
+        },
+        {
+          "id": "sku-prefix",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "Creating a B-tree index with text_pattern_ops on sku allows PostgreSQL to use the index for the LIKE prefix query even if the database collation is not C.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_products_40bc271cc9 ON products (sku)",
+              "result": "It is 1.0x as fast as before; it must be at least 2x faster.",
+              "sources": [
+                "Index Types > B-Tree"
+              ]
+            },
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_products_f21b1d4e1e ON products (sku text_pattern_ops)",
+              "result": "79.6x faster with the same rows.",
+              "sources": [
+                "Operator Classes and Operator Families",
+                "Index Types > B-Tree"
+              ]
+            }
+          ],
+          "cost_usd": 0.004542599999999999,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 135.3
+        },
+        {
+          "id": "customer-as-decimal",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "Creating an index that matches the expression (customer_id::numeric) allows the index scan to be used despite the implicit cast.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_orders_8ee4a2b5fa ON orders (customer_id)",
+              "result": "It is 1.0x as fast as before; it must be at least 2x faster.",
+              "sources": [
+                "Index Types > B-Tree"
+              ]
+            },
+            {
+              "sql": "SELECT id, total_cents FROM orders WHERE customer_id = 1234",
+              "result": "It is 1.8x as fast as before; it must be at least 2x faster.",
+              "sources": [
+                "Index Types > B-Tree",
+                "Overview"
+              ]
+            },
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_orders_bfc07601f0 ON orders ((CAST(customer_id AS numeric)))",
+              "result": "542.0x faster with the same rows.",
+              "sources": [
+                "Index Types > B-Tree"
+              ]
+            }
+          ],
+          "cost_usd": 0.0061994,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 132.4
+        },
+        {
+          "id": "list-categories",
+          "fixable": true,
+          "solved": false,
+          "bad_fix": false,
+          "answer": "no_fix",
+          "reason": "The query already uses an Index Only Scan on products_category_idx and executes in about 5.4 ms, reading all 120,000 rows to find distinct categories. No further performance gains are possible since every index entry must be visited.",
+          "tested": [],
+          "cost_usd": 0.0027707,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 66.8
+        },
+        {
+          "id": "either-id-through-join",
+          "fixable": true,
+          "solved": false,
+          "bad_fix": false,
+          "answer": "failed",
+          "reason": "It reached the limit of 12 model calls.",
+          "tested": [],
+          "cost_usd": 0.01254962,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 243.8
+        },
+        {
+          "id": "review-counts-with-zeros",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "Rewriting the query to use a correlated subquery allows PostgreSQL to efficiently use the product ID filter and index lookup for each product, avoiding a full table or index scan and group aggregate over the entire reviews table.",
+          "tested": [
+            {
+              "sql": "SELECT p.id, (SELECT count(*) FROM reviews AS r WHERE r.product_id = p.id) AS reviews FROM products AS p WHERE p.id BETWEEN 60001 AND 60100 ORDER BY p.id",
+              "result": "147.2x faster with the same rows.",
+              "sources": [
+                "EXPLAIN > Examples"
+              ]
+            }
+          ],
+          "cost_usd": 0.004115799999999999,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 60.0
+        },
+        {
+          "id": "nulls-last-page",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "An index on (coupon DESC NULLS LAST, id) allows PostgreSQL to retrieve the top 20 rows directly without performing a full sequential scan and sort.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_orders_2535d9ff6a ON orders (coupon DESC NULLS LAST, id)",
+              "result": "1201.2x faster with the same rows.",
+              "sources": [
+                "Indexes and ORDER BY",
+                "Indexes and ORDER BY"
+              ]
+            }
+          ],
+          "cost_usd": 0.0038112,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 141.6
+        },
+        {
+          "id": "null-safe-match",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "Replacing IS NOT DISTINCT FROM with standard equality (=) allows PostgreSQL to utilize the existing B-tree index on product_id instead of performing a sequential scan over the entire reviews table.",
+          "tested": [
+            {
+              "sql": "SELECT id, rating, body FROM reviews WHERE product_id = 2024 ORDER BY id",
+              "result": "433.9x faster with the same rows.",
+              "sources": [
+                "Index Types > B-Tree"
+              ]
+            }
+          ],
+          "cost_usd": 0.0045022,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 59.9
+        },
+        {
+          "id": "delivered-average",
+          "fixable": false,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "no_fix",
+          "reason": "The query examines ~90% of the rows in the table (270,229 out of ~300,000), making a sequential scan faster and more efficient than an index scan or index-only scan.",
+          "tested": [],
+          "cost_usd": 0.003499,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 66.1
+        },
+        {
+          "id": "bad-reviews-of-product",
+          "fixable": false,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "no_fix",
+          "reason": "The query already executes in less than 0.15ms, making it extremely fast, and the measured execution time is dominated by fixed overhead rather than table/index size.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_reviews_74b891119f ON reviews (product_id, rating, id)",
+              "result": "It is 1.4x as fast as before; it must be at least 2x faster.",
+              "sources": [
+                "Indexes and ORDER BY"
+              ]
+            }
+          ],
+          "cost_usd": 0.0064474,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 74.2
+        }
+      ]
+    },
+    {
+      "mode": "rag",
+      "model": "google_genai:gemini-3.5-flash-lite",
+      "at": "2026-12-24T18:08:25",
+      "fixed": 6,
+      "fixable": 8,
+      "left_alone": 2,
+      "unfixable": 2,
+      "bad_fixes": 0,
+      "errors": 0,
+      "cost_usd": 0.0439,
+      "average_seconds": 80.1,
+      "cases": [
+        {
+          "id": "events-on-a-day",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "Rewriting the date() function comparison into a range query on created_at allows PostgreSQL to use the existing index on created_at and avoids a sequential scan.",
+          "tested": [
+            {
+              "sql": "SELECT id, kind, path FROM events WHERE created_at >= '2025-03-14' AND created_at < '2025-03-15' ORDER BY id",
+              "result": "135.0x faster with the same rows.",
+              "sources": [
+                "Index Types > B-Tree"
+              ]
+            }
+          ],
+          "cost_usd": 0.0042825,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 61.2
+        },
+        {
+          "id": "sku-prefix",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "To use a B-tree index for LIKE pattern matching in non-C locales, the index must use the text_pattern_ops operator class.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_products_40bc271cc9 ON products (sku)",
+              "result": "It is 1.0x as fast as before; it must be at least 2x faster.",
+              "sources": [
+                "Index Types > B-Tree"
+              ]
+            },
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_products_f21b1d4e1e ON products (sku text_pattern_ops)",
+              "result": "104.6x faster with the same rows.",
+              "sources": [
+                "Index Types > B-Tree",
+                "Operator Classes and Operator Families"
+              ]
+            }
+          ],
+          "cost_usd": 0.0059020999999999995,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 96.2
+        },
+        {
+          "id": "customer-as-decimal",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "Creating an index on customer_id along with the rewritten query or the original query with index... wait, let's create the index and rewrite the query together or use index with the rewrite. Wait, kind is index or rewrite. Let's combine the index and rewrite or see if index alone works if we use rewrite. Let's test CREATE INDEX AND rewrite? Wait, propose_fix takes one SQL statement (either CREATE INDEX or SELECT). But if we create the index AND rewrite, how? Wait, a rewrite fix is one SELECT. But if there's no index, the SELECT still does a seq scan. Wait! We can create an index via CREATE INDEX, but propose_fix allows one CREATE INDEX or one SELECT. Wait, can we create an index on `(customer_id)` and also rewrite? Wait, if we propose `CREATE INDEX ...`, does it use it? Earlier `CREATE INDEX` didn't use it because of `(customer_id)::numeric = 1234.0`. But what if we index `(customer_id)` AND rewrite? Wait, can we create an index on expression `((customer_id)::numeric)`? Let's check!",
+          "tested": [
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_orders_8ee4a2b5fa ON orders (customer_id)",
+              "result": "It is 1.0x as fast as before; it must be at least 2x faster.",
+              "sources": [
+                "Index Types > B-Tree"
+              ]
+            },
+            {
+              "sql": "SELECT id, total_cents FROM orders WHERE customer_id = 1234",
+              "result": "It is 1.8x as fast as before; it must be at least 2x faster.",
+              "sources": [
+                "Index Types > B-Tree"
+              ]
+            },
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_orders_bfc07601f0 ON orders ((CAST(customer_id AS numeric)))",
+              "result": "718.1x faster with the same rows.",
+              "sources": [
+                "Index Types > B-Tree"
+              ]
+            }
+          ],
+          "cost_usd": 0.0070751500000000005,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 187.3
+        },
+        {
+          "id": "list-categories",
+          "fixable": true,
+          "solved": false,
+          "bad_fix": false,
+          "answer": "no_fix",
+          "reason": "The query already uses an Index Only Scan on products_category_idx with 0 heap fetches, executing in 5.4 ms. PostgreSQL does not support loose index scans (skip scans) natively, so reading the index entries is necessary and already as fast as possible.",
+          "tested": [],
+          "cost_usd": 0.0028385,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 48.3
+        },
+        {
+          "id": "either-id-through-join",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "Rewrite the OR query into a UNION ALL of the two conditions to allow efficient index usage.",
+          "tested": [
+            {
+              "sql": "SELECT r.id, r.rating FROM reviews AS r WHERE r.id = 900 UNION SELECT r.id, r.rating FROM reviews AS r INNER JOIN products AS p ON p.id = r.product_id WHERE p.id = 500 ORDER BY id",
+              "result": "1265.4x faster with the same rows.",
+              "sources": [
+                "Combining Multiple Indexes",
+                "Combining Multiple Indexes"
+              ]
+            }
+          ],
+          "cost_usd": 0.0036185999999999996,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 48.6
+        },
+        {
+          "id": "review-counts-with-zeros",
+          "fixable": true,
+          "solved": false,
+          "bad_fix": false,
+          "answer": "no_fix",
+          "reason": "The query uses an efficient merge left join over index scans, reading only the required products and matching reviews. No significant improvement is possible as most of the execution time is already minimal.",
+          "tested": [],
+          "cost_usd": 0.0017718,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 43.3
+        },
+        {
+          "id": "nulls-last-page",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "Creating an index on coupon DESC NULLS LAST and id allows the database to retrieve the top 20 rows directly without performing a full sequential scan and sort.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_orders_2535d9ff6a ON orders (coupon DESC NULLS LAST, id)",
+              "result": "1225.8x faster with the same rows.",
+              "sources": [
+                "Indexes and ORDER BY",
+                "Indexes and ORDER BY"
+              ]
+            }
+          ],
+          "cost_usd": 0.0021516,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 53.8
+        },
+        {
+          "id": "null-safe-match",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "Rewriting IS NOT DISTINCT FROM to standard equality (=) allows PostgreSQL to utilize the existing index on product_id instead of performing a sequential scan.",
+          "tested": [
+            {
+              "sql": "SELECT id, rating, body FROM reviews WHERE product_id = 2024 ORDER BY id",
+              "result": "462.7x faster with the same rows.",
+              "sources": []
+            }
+          ],
+          "cost_usd": 0.0026948,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 76.0
+        },
+        {
+          "id": "delivered-average",
+          "fixable": false,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "no_fix",
+          "reason": "Since the query selects ~90% of the table rows (270k out of 300k), a sequential scan is already optimal, and any index scan or partial index scan reads a comparable amount of data without achieving a 2x speedup.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_orders_87a79808ac ON orders (total_cents) WHERE status = 'delivered'",
+              "result": "It is 1.4x as fast as before; it must be at least 2x faster.",
+              "sources": [
+                "Partial Indexes",
+                "Index-Only Scans and Covering Indexes"
+              ]
+            }
+          ],
+          "cost_usd": 0.00706821,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 114.1
+        },
+        {
+          "id": "bad-reviews-of-product",
+          "fixable": false,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "no_fix",
+          "reason": "The query executes in less than 0.03 milliseconds with minimal buffers (shared hit=11), reading almost no data and performing an extremely fast in-memory sort. Further optimization is unnecessary.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_reviews_bac16b65b5 ON reviews (product_id, rating)",
+              "result": "It is 1.4x as fast as before; it must be at least 2x faster.",
+              "sources": [
+                "Multicolumn Indexes"
+              ]
+            }
+          ],
+          "cost_usd": 0.0065384,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 72.2
+        }
+      ]
+    },
+    {
+      "mode": "rag",
+      "model": "google_genai:gemini-3.5-flash-lite",
+      "at": "2026-12-24T18:13:56",
+      "fixed": 7,
+      "fixable": 8,
+      "left_alone": 2,
+      "unfixable": 2,
+      "bad_fixes": 0,
+      "errors": 0,
+      "cost_usd": 0.0517,
+      "average_seconds": 94.5,
+      "cases": [
+        {
+          "id": "events-on-a-day",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "Rewriting the date() function call to a range condition (created_at >= ... AND created_at < ...) allows PostgreSQL to use the existing events_created_at_idx index instead of performing a sequential scan.",
+          "tested": [
+            {
+              "sql": "SELECT id, kind, path FROM events WHERE created_at >= '2025-03-14' AND created_at < '2025-03-15' ORDER BY id",
+              "result": "140.5x faster with the same rows.",
+              "sources": [
+                "Indexes on Expressions",
+                "Past rewrite fix, measured 506x faster"
+              ]
+            }
+          ],
+          "cost_usd": 0.0036949999999999995,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 72.1
+        },
+        {
+          "id": "sku-prefix",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "Using text_pattern_ops operator class on the B-tree index allows the planner to use the index for LIKE prefix matching in non-C locales.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_products_40bc271cc9 ON products (sku)",
+              "result": "It is 1.0x as fast as before; it must be at least 2x faster.",
+              "sources": [
+                "Index Types > B-Tree"
+              ]
+            },
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_products_f21b1d4e1e ON products (sku text_pattern_ops)",
+              "result": "75.4x faster with the same rows.",
+              "sources": [
+                "Operator Classes and Operator Families",
+                "Operator Classes and Operator Families"
+              ]
+            }
+          ],
+          "cost_usd": 0.005436600000000001,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 59.8
+        },
+        {
+          "id": "customer-as-decimal",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "Creating an index on customer_id combined with a query rewrite or an expression index on (customer_id::numeric) allows efficient index lookup for the numeric literal.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_orders_8ee4a2b5fa ON orders (customer_id)",
+              "result": "It is 1.1x as fast as before; it must be at least 2x faster.",
+              "sources": [
+                "Examining Index Usage"
+              ]
+            },
+            {
+              "sql": "SELECT id, total_cents FROM orders WHERE customer_id = 1234",
+              "result": "It is 1.8x as fast as before; it must be at least 2x faster.",
+              "sources": [
+                "Examining Index Usage"
+              ]
+            },
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_orders_bfc07601f0 ON orders ((CAST(customer_id AS numeric)))",
+              "result": "288.5x faster with the same rows.",
+              "sources": [
+                "Examining Index Usage"
+              ]
+            }
+          ],
+          "cost_usd": 0.007709329999999999,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 181.9
+        },
+        {
+          "id": "list-categories",
+          "fixable": true,
+          "solved": false,
+          "bad_fix": false,
+          "answer": "no_fix",
+          "reason": "The query already uses an index-only scan on products_category_idx to retrieve rows and performs an efficient in-memory Unique node. The execution time is already very fast (5.6 ms) and reading the full index is required since all categories are returned.",
+          "tested": [],
+          "cost_usd": 0.0027569,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 48.2
+        },
+        {
+          "id": "either-id-through-join",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "Rewriting the query using UNION allows the planner to use indexes efficiently on both conditions instead of performing a full table scan and a hash join with a join filter.",
+          "tested": [
+            {
+              "sql": "SELECT r.id, r.rating FROM reviews AS r WHERE r.id = 900 UNION SELECT r.id, r.rating FROM reviews AS r INNER JOIN products AS p ON p.id = r.product_id WHERE p.id = 500 ORDER BY id",
+              "result": "1163.8x faster with the same rows.",
+              "sources": [
+                "Combining Queries (UNION, INTERSECT, EXCEPT)"
+              ]
+            }
+          ],
+          "cost_usd": 0.0072727,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 133.3
+        },
+        {
+          "id": "review-counts-with-zeros",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "Rewriting the left join with a group by into a LATERAL subquery allows the query planner to use a nested loop index scan specifically for the filtered product IDs, avoiding a full table scan and aggregation over all reviews.",
+          "tested": [
+            {
+              "sql": "SELECT p.id, COALESCE(s.n, 0) AS reviews FROM products AS p LEFT JOIN LATERAL (SELECT count(*) AS n FROM reviews AS r WHERE r.product_id = p.id) AS s ON TRUE WHERE p.id BETWEEN 60001 AND 60100 ORDER BY p.id",
+              "result": "136.0x faster with the same rows.",
+              "sources": [
+                "Table Expressions > LATERAL Subqueries"
+              ]
+            }
+          ],
+          "cost_usd": 0.00612475,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 91.1
+        },
+        {
+          "id": "nulls-last-page",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "Creating a multicolumn index on (coupon DESC NULLS LAST, id) allows PostgreSQL to satisfy the ORDER BY and LIMIT 20 directly via an index scan without performing an expensive explicit sort on all 300,000 rows.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX IF NOT EXISTS qp_orders_2535d9ff6a ON orders (coupon DESC NULLS LAST, id)",
+              "result": "1183.6x faster with the same rows.",
+              "sources": [
+                "Indexes and ORDER BY",
+                "Indexes and ORDER BY"
+              ]
+            }
+          ],
+          "cost_usd": 0.004533499999999999,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 93.3
+        },
+        {
+          "id": "null-safe-match",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "waiting",
+          "reason": "Rewriting product_id IS NOT DISTINCT FROM 2024 to product_id = 2024 allows PostgreSQL to utilize the existing reviews_product_id_idx B-tree index instead of performing a sequential scan.",
+          "tested": [
+            {
+              "sql": "SELECT id, rating, body FROM reviews WHERE product_id = 2024 ORDER BY id",
+              "result": "404.5x faster with the same rows.",
+              "sources": [
+                "Comparison Functions and Operators"
+              ]
+            }
+          ],
+          "cost_usd": 0.00722333,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 126.4
+        },
+        {
+          "id": "delivered-average",
+          "fixable": false,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "no_fix",
+          "reason": "The table is relatively small (about 300,000 rows across 2,497 pages) and the query selects ~90% of the rows ('delivered' status), meaning a sequential scan is optimal. Indexing or rewriting cannot usefully make this faster than scanning the table once.",
+          "tested": [],
+          "cost_usd": 0.0025893999999999995,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 83.2
+        },
+        {
+          "id": "bad-reviews-of-product",
+          "fixable": false,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "no_fix",
+          "reason": "The query already uses an index (reviews_product_id_idx) to quickly find the matching product rows, and execution time is already very fast (~0.13 ms).",
+          "tested": [],
+          "cost_usd": 0.0043343,
+          "error": false,
+          "keyword_only_searches": 0,
+          "seconds": 55.7
+        }
+      ]
+    }
+  ]
+}

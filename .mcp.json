@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "queryproof": {
+      "command": ".venv/bin/python",
+      "args": ["-m", "queryproof.mcp_server"]
+    }
+  }
+}

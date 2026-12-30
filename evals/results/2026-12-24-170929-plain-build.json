@@ -1,0 +1,176 @@
+{
+  "split": "build",
+  "mode": "plain",
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "at": "2026-12-24T17:09:29",
+  "fixed": 7,
+  "fixable": 8,
+  "left_alone": 2,
+  "unfixable": 2,
+  "bad_fixes": 1,
+  "errors": 0,
+  "cost_usd": 0.0047,
+  "average_seconds": 17.9,
+  "cases": [
+    {
+      "id": "orders-of-customer",
+      "fixable": true,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "propose_fix",
+      "reason": "Adding an index on customer_id for the orders table allows PostgreSQL to locate orders by customer instantly without performing a full table scan.",
+      "tested": [
+        {
+          "sql": "CREATE INDEX orders_customer_id_idx ON public.orders USING btree (customer_id);",
+          "result": "492.9x faster with the same rows."
+        }
+      ],
+      "cost_usd": 0.0004445,
+      "error": false,
+      "seconds": 16.9
+    },
+    {
+      "id": "events-on-a-day",
+      "fixable": true,
+      "solved": false,
+      "bad_fix": true,
+      "answer": "propose_fix",
+      "reason": "The query applies the date() function on created_at, which prevents PostgreSQL from using the existing B-tree index on created_at. By creating an expression index on date(created_at), the planner can perform an efficient index scan.",
+      "tested": [
+        {
+          "sql": "CREATE INDEX events_date_created_at_idx ON public.events USING btree (date(created_at))",
+          "result": "The fix could not be tested. PostgreSQL refused it: functions in index expression must be marked IMMUTABLE"
+        }
+      ],
+      "cost_usd": 0.0005153,
+      "error": false,
+      "seconds": 10.4
+    },
+    {
+      "id": "product-search",
+      "fixable": true,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "propose_fix",
+      "reason": "A trigram index allows PostgreSQL to use an index search for leading wildcard ILIKE queries instead of performing a sequential scan over the entire products table.",
+      "tested": [
+        {
+          "sql": "CREATE INDEX products_name_trgm_idx ON products USING gin (name gin_trgm_ops);",
+          "result": "229.2x faster with the same rows."
+        }
+      ],
+      "cost_usd": 0.0004586,
+      "error": false,
+      "seconds": 32.5
+    },
+    {
+      "id": "latest-refunds",
+      "fixable": true,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "propose_fix",
+      "reason": "An index on (status, shipping_country, created_at DESC, id DESC) allows PostgreSQL to retrieve the top 20 rows matching the WHERE clause in sorted order instantly without sorting or scanning the entire table.",
+      "tested": [
+        {
+          "sql": "CREATE INDEX orders_status_shipping_country_created_at_idx ON public.orders USING btree (status, shipping_country, created_at DESC, id DESC);",
+          "result": "300.9x faster with the same rows."
+        }
+      ],
+      "cost_usd": 0.0005352,
+      "error": false,
+      "seconds": 18.6
+    },
+    {
+      "id": "reviews-per-product",
+      "fixable": true,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "propose_fix",
+      "reason": "Adding an index on order_items(product_id) allows the correlated subquery (or a join/aggregation alternative) to look up product items instantly rather than performing a sequential scan of the order_items table for each product.",
+      "tested": [
+        {
+          "sql": "CREATE INDEX order_items_product_id_idx ON public.order_items USING btree (product_id);",
+          "result": "10700.2x faster with the same rows."
+        }
+      ],
+      "cost_usd": 0.0005145,
+      "error": false,
+      "seconds": 7.0
+    },
+    {
+      "id": "events-by-session",
+      "fixable": true,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "propose_fix",
+      "reason": "Adding a GIN index on the jsonb payload column allows PostgreSQL to efficiently evaluate the containment operator (@>) instead of doing a full table scan.",
+      "tested": [
+        {
+          "sql": "CREATE INDEX events_payload_gin_idx ON public.events USING gin (payload);",
+          "result": "354.5x faster with the same rows."
+        }
+      ],
+      "cost_usd": 0.0004445,
+      "error": false,
+      "seconds": 44.3
+    },
+    {
+      "id": "order-id-as-text",
+      "fixable": true,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "propose_fix",
+      "reason": "Removing the CAST() on the indexed column allows PostgreSQL to use the primary key index (orders_pkey) instead of performing a full sequential scan.",
+      "tested": [
+        {
+          "sql": "SELECT id, total_cents FROM orders WHERE id = 250000",
+          "result": "1356.4x faster with the same rows."
+        }
+      ],
+      "cost_usd": 0.0004457,
+      "error": false,
+      "seconds": 12.8
+    },
+    {
+      "id": "materialized-cte",
+      "fixable": true,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "propose_fix",
+      "reason": "Removing the redundant MATERIALIZED CTE and querying the orders table directly allows the planner to use the primary key index for the BETWEEN range and ORDER BY efficiently.",
+      "tested": [
+        {
+          "sql": "SELECT id, status, total_cents FROM orders WHERE id BETWEEN 1000 AND 1100 ORDER BY id",
+          "result": "769.5x faster with the same rows."
+        }
+      ],
+      "cost_usd": 0.0004749,
+      "error": false,
+      "seconds": 17.5
+    },
+    {
+      "id": "one-order",
+      "fixable": false,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "no_fix_needed",
+      "reason": "The query is a primary key lookup (WHERE id = 777) on the orders table which already has a unique primary key index on id. This is already as fast as possible.",
+      "tested": [],
+      "cost_usd": 0.0003986,
+      "error": false,
+      "seconds": 6.9
+    },
+    {
+      "id": "all-item-revenue",
+      "fixable": false,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "no_fix_needed",
+      "reason": "The query performs a full table scan on order_items (750,000 rows) to compute aggregate statistics across the entire table. Since no WHERE clause is provided, PostgreSQL must inspect every row in the table, and no index can avoid this full scan.",
+      "tested": [],
+      "cost_usd": 0.0004443,
+      "error": false,
+      "seconds": 12.2
+    }
+  ]
+}

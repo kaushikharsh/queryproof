@@ -1,0 +1,176 @@
+{
+  "split": "build",
+  "mode": "agent",
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "at": "2026-12-24T17:12:31",
+  "fixed": 8,
+  "fixable": 8,
+  "left_alone": 2,
+  "unfixable": 2,
+  "bad_fixes": 0,
+  "errors": 0,
+  "cost_usd": 0.0117,
+  "average_seconds": 50.1,
+  "cases": [
+    {
+      "id": "orders-of-customer",
+      "fixable": true,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "waiting",
+      "reason": "Adding a btree index on customer_id allows the query to avoid a sequential scan of the 300,000 rows table and directly look up the 3 matching rows for customer_id = 1234.",
+      "tested": [
+        {
+          "sql": "CREATE INDEX IF NOT EXISTS qp_orders_8ee4a2b5fa ON orders (customer_id)",
+          "result": "428.8x faster with the same rows."
+        }
+      ],
+      "cost_usd": 0.0010803,
+      "error": false,
+      "seconds": 71.5
+    },
+    {
+      "id": "events-on-a-day",
+      "fixable": true,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "waiting",
+      "reason": "Rewriting `date(created_at) = '2025-03-14'` to a range query `created_at >= '2025-03-14 00:00:00' AND created_at < '2025-03-15 00:00:00'` allows PostgreSQL to use the existing index on `created_at` instead of doing a full table scan.",
+      "tested": [
+        {
+          "sql": "SELECT id, kind, path FROM events WHERE created_at >= '2025-03-14 00:00:00' AND created_at < '2025-03-15 00:00:00' ORDER BY id",
+          "result": "136.5x faster with the same rows."
+        }
+      ],
+      "cost_usd": 0.0016722,
+      "error": false,
+      "seconds": 41.7
+    },
+    {
+      "id": "product-search",
+      "fixable": true,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "waiting",
+      "reason": "Adding a trigram index (pg_trgm) enables fast index scans for leading-wildcard ILIKE searches like '%lamp a1b%'.",
+      "tested": [
+        {
+          "sql": "CREATE INDEX IF NOT EXISTS qp_products_a47235889b ON products USING gin (name gin_trgm_ops)",
+          "result": "260.9x faster with the same rows."
+        }
+      ],
+      "cost_usd": 0.0014673,
+      "error": false,
+      "seconds": 62.4
+    },
+    {
+      "id": "latest-refunds",
+      "fixable": true,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "waiting",
+      "reason": "An index on (status, shipping_country, created_at DESC, id) allows PostgreSQL to retrieve the matching rows in the exact sorted order needed by the query and apply the LIMIT immediately, avoiding the sequential scan and sort.",
+      "tested": [
+        {
+          "sql": "CREATE INDEX IF NOT EXISTS qp_orders_b0a25f5704 ON orders (status, shipping_country, created_at DESC, id)",
+          "result": "118.6x faster with the same rows."
+        }
+      ],
+      "cost_usd": 0.0023706,
+      "error": false,
+      "seconds": 122.4
+    },
+    {
+      "id": "reviews-per-product",
+      "fixable": true,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "waiting",
+      "reason": "Adding an index on order_items(product_id) avoids sequential scans when counting items per product.",
+      "tested": [
+        {
+          "sql": "CREATE INDEX IF NOT EXISTS qp_order_items_be3444fdd2 ON order_items (product_id)",
+          "result": "12049.6x faster with the same rows."
+        }
+      ],
+      "cost_usd": 0.0008248999999999999,
+      "error": false,
+      "seconds": 45.2
+    },
+    {
+      "id": "events-by-session",
+      "fixable": true,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "waiting",
+      "reason": "A GIN index on the jsonb payload column allows fast containment lookups (@>) instead of a sequential scan.",
+      "tested": [
+        {
+          "sql": "CREATE INDEX IF NOT EXISTS qp_events_a4d65fa7f8 ON events USING gin (payload)",
+          "result": "347.2x faster with the same rows."
+        }
+      ],
+      "cost_usd": 0.0010293,
+      "error": false,
+      "seconds": 30.5
+    },
+    {
+      "id": "order-id-as-text",
+      "fixable": true,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "waiting",
+      "reason": "Casting the id column to text prevents the btree index on orders_pkey from being used. Comparing id directly to the integer literal allows the planner to use the primary key index.",
+      "tested": [
+        {
+          "sql": "SELECT id, total_cents FROM orders WHERE id = 250000",
+          "result": "1147.8x faster with the same rows."
+        }
+      ],
+      "cost_usd": 0.0007237999999999999,
+      "error": false,
+      "seconds": 73.0
+    },
+    {
+      "id": "materialized-cte",
+      "fixable": true,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "waiting",
+      "reason": "The query unnecessarily materializes the entire orders table into a CTE before filtering. Rewriting it to query the orders table directly allows PostgreSQL to use the primary key index on id for a fast index scan.",
+      "tested": [
+        {
+          "sql": "SELECT id, status, total_cents FROM orders WHERE id BETWEEN 1000 AND 1100 ORDER BY id",
+          "result": "692.9x faster with the same rows."
+        }
+      ],
+      "cost_usd": 0.0013731,
+      "error": false,
+      "seconds": 24.4
+    },
+    {
+      "id": "one-order",
+      "fixable": false,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "no_fix",
+      "reason": "The query is already using the primary key index (orders_pkey) and executes in fractions of a millisecond (0.036 ms execution time). No further optimization is needed.",
+      "tested": [],
+      "cost_usd": 0.000349,
+      "error": false,
+      "seconds": 6.7
+    },
+    {
+      "id": "all-item-revenue",
+      "fixable": false,
+      "solved": true,
+      "bad_fix": false,
+      "answer": "no_fix",
+      "reason": "The query performs a full table scan and aggregates all 750,000 rows in the order_items table. Because it needs to compute the sum, average, and maximum over the entire table, any index scan would require reading all rows and would be slower or equal to the sequential scan (which is already efficient at ~81ms).",
+      "tested": [],
+      "cost_usd": 0.0007838999999999999,
+      "error": false,
+      "seconds": 23.4
+    }
+  ]
+}

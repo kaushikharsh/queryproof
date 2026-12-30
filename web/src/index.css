@@ -1,0 +1,162 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/schibsted-grotesk";
+@import "@fontsource-variable/spline-sans-mono";
+
+@custom-variant dark (@media (prefers-color-scheme: dark));
+
+@theme inline {
+    --font-heading: var(--font-sans);
+    --font-sans: 'Schibsted Grotesk Variable', sans-serif;
+    --font-mono: 'Spline Sans Mono Variable', monospace;
+    --color-pass: var(--pass);
+    --color-fail: var(--fail);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary: var(--primary);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+    --radius-sm: calc(var(--radius) * 0.6);
+    --radius-md: calc(var(--radius) * 0.8);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) * 1.4);
+    --radius-2xl: calc(var(--radius) * 1.8);
+    --radius-3xl: calc(var(--radius) * 2.2);
+    --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* A printer's proof: cyan ink for what passed, magenta ink for what failed. */
+:root {
+  --background: #f1f5f8;
+  --foreground: #17252f;
+  --card: #ffffff;
+  --popover: #ffffff;
+  --primary: #006a88;
+  --secondary: #e2eaef;
+  --muted: #e6edf2;
+  --accent: #dcecf2;
+  --border: #c5d1d9;
+  --input: #768793;
+  --ring: #006a88;
+  --destructive: #b0125f;
+  --card-foreground: #17252f;
+  --popover-foreground: #17252f;
+  --primary-foreground: #ffffff;
+  --secondary-foreground: #17252f;
+  --muted-foreground: #4b5d6a;
+  --accent-foreground: #17252f;
+  --pass: #006a88;
+  --fail: #b0125f;
+  --radius: 0.375rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #14212b;
+    --foreground: #e9eff3;
+    --card: #1c2c38;
+    --popover: #1c2c38;
+    --primary: #6acdea;
+    --secondary: #2a3d4b;
+    --muted: #263846;
+    --accent: #234251;
+    --border: #3a4f5e;
+    --input: #728a9a;
+    --ring: #6acdea;
+    --destructive: #ff91c3;
+    --card-foreground: #e9eff3;
+    --popover-foreground: #e9eff3;
+    --primary-foreground: #0b1a23;
+    --secondary-foreground: #e9eff3;
+    --muted-foreground: #a9b9c4;
+    --accent-foreground: #e9eff3;
+    --pass: #6acdea;
+    --fail: #ff91c3;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    @apply bg-background text-foreground;
+    text-wrap: pretty;
+  }
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+  :where(a, button, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Crop marks, as on a proof sheet that still needs a signature. */
+  .proof-sheet {
+    --mark: var(--foreground);
+    position: relative;
+    background: var(--card);
+    margin-block: 20px;
+  }
+  .proof-sheet::before {
+    content: "";
+    position: absolute;
+    inset: -12px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--mark), var(--mark)) 12px 0 / 1px 8px,
+      linear-gradient(var(--mark), var(--mark)) 0 12px / 8px 1px,
+      linear-gradient(var(--mark), var(--mark)) calc(100% - 12px) 0 / 1px 8px,
+      linear-gradient(var(--mark), var(--mark)) 100% 12px / 8px 1px,
+      linear-gradient(var(--mark), var(--mark)) 12px 100% / 1px 8px,
+      linear-gradient(var(--mark), var(--mark)) 0 calc(100% - 12px) / 8px 1px,
+      linear-gradient(var(--mark), var(--mark)) calc(100% - 12px) 100% / 1px 8px,
+      linear-gradient(var(--mark), var(--mark)) 100% calc(100% - 12px) / 8px 1px;
+    background-repeat: no-repeat;
+    opacity: 0.55;
+  }
+  .guide > * + * { margin-top: 1rem; }
+  .guide > h3 { @apply mt-8 text-lg font-semibold; }
+  .guide > ul { @apply list-disc space-y-2 pl-5; }
+  .guide a { @apply text-primary underline underline-offset-4; }
+  .guide code { @apply font-mono text-[0.9em]; }
+  .guide :not(pre) > code { @apply rounded-sm bg-muted px-1 py-0.5 break-words; }
+  .guide > p, .guide > ul { max-width: 68ch; }
+  .guide th { @apply border-b border-foreground/40 py-2 pr-6 text-left align-bottom font-semibold; }
+  .guide td { @apply border-b py-2.5 pr-6 align-top; }
+}
+
+@keyframes draw-bar {
+  from { transform: scaleX(0); }
+}
+.draw-bar {
+  transform-origin: left;
+  animation: draw-bar 600ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

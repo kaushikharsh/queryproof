@@ -1,0 +1,13 @@
+services:
+  db:
+    image: pgvector/pgvector:pg18
+    environment:
+      POSTGRES_PASSWORD: local-only # shortcut: fixed local password, change before running anywhere but this computer
+    ports: ["127.0.0.1:5433:5432"]
+    volumes: ["data:/var/lib/postgresql"]
+    healthcheck:
+      test: pg_isready -U postgres
+      interval: 2s
+      retries: 30
+volumes:
+  data:

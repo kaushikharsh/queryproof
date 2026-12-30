@@ -1,0 +1,396 @@
+{
+  "mode": "plain",
+  "split": "final",
+  "model": "google_genai:gemini-3.5-flash-lite",
+  "test_set": "8299faf1",
+  "summary": {
+    "fixed_per_run": [
+      8
+    ],
+    "fixable": 17,
+    "left_alone_per_run": [
+      0
+    ],
+    "unfixable": 3,
+    "bad_fixes_per_run": [
+      11
+    ],
+    "errors": 1,
+    "keyword_only_searches": 0,
+    "cost_usd": 0.0096,
+    "solved_in_runs": {
+      "session-as-text": 1,
+      "day-as-text": 1,
+      "path-prefix": 1,
+      "path-suffix": 1,
+      "total-in-dollars": 0,
+      "next-page-of-events": 0,
+      "last-active-day": 1,
+      "best-rating-in-range": 0,
+      "place-of-review": 0,
+      "never-reviewed": 0,
+      "best-review-each": 0,
+      "events-since-epoch": 0,
+      "flagged-by-case": 1,
+      "top-line-values": 1,
+      "coupon-or-none": 1,
+      "customer-number-prefix": 0,
+      "items-of-last-orders": 0,
+      "spend-by-country": 0,
+      "most-items": 0,
+      "most-products": 0
+    }
+  },
+  "runs": [
+    {
+      "mode": "plain",
+      "model": "google_genai:gemini-3.5-flash-lite",
+      "at": "2026-12-29T15:41:17",
+      "fixed": 8,
+      "fixable": 17,
+      "left_alone": 0,
+      "unfixable": 3,
+      "bad_fixes": 11,
+      "errors": 1,
+      "cost_usd": 0.0096,
+      "average_seconds": 17.4,
+      "cases": [
+        {
+          "id": "session-as-text",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "propose_fix",
+          "reason": "Adding a GIN index on the payload jsonb column (or a functional expression index on payload ->> 'session') allows PostgreSQL to quickly locate matching rows without a sequential scan.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX events_payload_session_idx ON public.events USING btree ((payload ->> 'session'));",
+              "result": "1426.6x faster with the same rows."
+            }
+          ],
+          "cost_usd": 0.00047539999999999995,
+          "error": false,
+          "seconds": 25.7
+        },
+        {
+          "id": "day-as-text",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "propose_fix",
+          "reason": "Wrapping created_at in to_char prevents PostgreSQL from using the existing index on created_at. Rewriting the query to use a date range allows an index range scan.",
+          "tested": [
+            {
+              "sql": "SELECT count(*) FROM events WHERE created_at >= '2025-06-10 00:00:00'::timestamptz AND created_at < '2025-06-11 00:00:00'::timestamptz",
+              "result": "992.7x faster with the same rows."
+            }
+          ],
+          "cost_usd": 0.0005912000000000001,
+          "error": false,
+          "seconds": 10.3
+        },
+        {
+          "id": "path-prefix",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "propose_fix",
+          "reason": "Creating a text search index using pg_trgm or a standard btree index with text_pattern_ops allows PostgreSQL to efficiently use the index for prefix LIKE queries ('/p/1234%').",
+          "tested": [
+            {
+              "sql": "CREATE INDEX events_path_pattern_idx ON public.events USING btree (path text_pattern_ops);",
+              "result": "712.8x faster with the same rows."
+            }
+          ],
+          "cost_usd": 0.0004933,
+          "error": false,
+          "seconds": 13.8
+        },
+        {
+          "id": "path-suffix",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "propose_fix",
+          "reason": "A B-tree index cannot optimize a leading-wildcard LIKE query ('%/...'), but a trigram index allows PostgreSQL to use an index scan instead of a full table scan.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX events_path_trgm_idx ON public.events USING gin (path gin_trgm_ops)",
+              "result": "69.2x faster with the same rows."
+            }
+          ],
+          "cost_usd": 0.000482,
+          "error": false,
+          "seconds": 9.6
+        },
+        {
+          "id": "total-in-dollars",
+          "fixable": true,
+          "solved": false,
+          "bad_fix": true,
+          "answer": "propose_fix",
+          "reason": "Creating a btree index on the expression total_cents allows the query to perform an efficient index scan instead of a full table sequential scan when filtering by total_cents.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX orders_total_cents_idx ON public.orders USING btree (total_cents);",
+              "result": "It is 1.0x as fast as before; it must be at least 2x faster."
+            }
+          ],
+          "cost_usd": 0.0004675,
+          "error": false,
+          "seconds": 36.4
+        },
+        {
+          "id": "next-page-of-events",
+          "fixable": true,
+          "solved": false,
+          "bad_fix": true,
+          "answer": "propose_fix",
+          "reason": "Adding a composite index on (created_at, id) allows PostgreSQL to satisfy the keyset pagination condition and the ORDER BY clause efficiently via an index scan rather than a bitmap index scan or sequential scan with a sort.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX events_created_at_id_idx ON public.events USING btree (created_at, id);",
+              "result": "It is 1.0x as fast as before; it must be at least 2x faster."
+            }
+          ],
+          "cost_usd": 0.000519,
+          "error": false,
+          "seconds": 11.7
+        },
+        {
+          "id": "last-active-day",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "propose_fix",
+          "reason": "By rewriting max(date(created_at)) to use an index-backed DESC order with LIMIT 1, PostgreSQL can avoid a full table scan and immediately find the latest date.",
+          "tested": [
+            {
+              "sql": "SELECT date(created_at) AS day FROM events ORDER BY created_at DESC LIMIT 1",
+              "result": "1709.6x faster with the same rows."
+            }
+          ],
+          "cost_usd": 0.0004674,
+          "error": false,
+          "seconds": 18.0
+        },
+        {
+          "id": "best-rating-in-range",
+          "fixable": true,
+          "solved": false,
+          "bad_fix": true,
+          "answer": "propose_fix",
+          "reason": "Adding an index on reviews(product_id, rating) allows the subquery/aggregation to fetch the maximum rating using an index-only scan or rapid index traversal without scanning all reviews or sorting.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX reviews_product_id_rating_idx ON public.reviews USING btree (product_id, rating)",
+              "result": "It is 1.0x as fast as before; it must be at least 2x faster."
+            }
+          ],
+          "cost_usd": 0.0005042,
+          "error": false,
+          "seconds": 10.3
+        },
+        {
+          "id": "place-of-review",
+          "fixable": true,
+          "solved": false,
+          "bad_fix": true,
+          "answer": "propose_fix",
+          "reason": "The original query computes the window function rank() over all rows in the reviews table before filtering by id. Rewriting it to look up the specific review by id first avoids unnecessary window function evaluations and sorting.",
+          "tested": [
+            {
+              "sql": "SELECT id, product_id, rating, 1 AS place FROM reviews WHERE id = 4321",
+              "result": "The columns changed: names, types and order must match the original."
+            }
+          ],
+          "cost_usd": 0.0004945,
+          "error": false,
+          "seconds": 34.4
+        },
+        {
+          "id": "never-reviewed",
+          "fixable": true,
+          "solved": false,
+          "bad_fix": true,
+          "answer": "propose_fix",
+          "reason": "An index on reviews(product_id) already exists, but adding an index on products(id) where id <= 300 (or just letting the primary key index be used efficiently with an anti-join or NOT EXISTS) will speed up the lookup. However, the most robust way to optimize this anti-join query in PostgreSQL is using NOT EXISTS with an index on reviews(product_id) or a left join. Let's create an index or rewrite. Wait, products_pkey already exists on id. The subquery `NOT IN` can be slow due to NULL handling or seq scans on reviews if not planned well. Let's rewrite using `NOT EXISTS` which PostgreSQL optimizes better.",
+          "tested": [
+            {
+              "sql": "SELECT count(*) FROM products WHERE id <= 300 AND NOT EXISTS (SELECT 1 FROM reviews WHERE reviews.product_id = products.id)",
+              "result": "An index fix must be a CREATE INDEX statement."
+            }
+          ],
+          "cost_usd": 0.0007707,
+          "error": false,
+          "seconds": 12.0
+        },
+        {
+          "id": "best-review-each",
+          "fixable": true,
+          "solved": false,
+          "bad_fix": true,
+          "answer": "propose_fix",
+          "reason": "Adding a composite index on (product_id, rating, id) allows the subquery to find the minimum id using an extremely fast Index Only Scan rather than scanning all rows matching product_id.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX reviews_product_id_rating_id_idx ON public.reviews USING btree (product_id, rating, id)",
+              "result": "It is 0.9x as fast as before; it must be at least 2x faster."
+            }
+          ],
+          "cost_usd": 0.0005145,
+          "error": false,
+          "seconds": 16.1
+        },
+        {
+          "id": "events-since-epoch",
+          "fixable": true,
+          "solved": false,
+          "bad_fix": false,
+          "answer": "error",
+          "reason": "The AI model did not answer (GoogleAPIError).",
+          "tested": [],
+          "cost_usd": 0.0,
+          "error": true,
+          "seconds": 21.9
+        },
+        {
+          "id": "flagged-by-case",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "propose_fix",
+          "reason": "Adding a composite index on (shipping_country, status) allows PostgreSQL to efficiently filter rows for both conditions without a full table scan.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX orders_shipping_country_status_idx ON public.orders USING btree (shipping_country, status);",
+              "result": "9.5x faster with the same rows."
+            }
+          ],
+          "cost_usd": 0.0004606,
+          "error": false,
+          "seconds": 19.6
+        },
+        {
+          "id": "top-line-values",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "propose_fix",
+          "reason": "An expression index on (quantity * price_cents DESC, id DESC) allows PostgreSQL to satisfy the ORDER BY and LIMIT 10 directly without a full table scan and external sort.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX order_items_value_desc_id_desc_idx ON public.order_items USING btree (((quantity * price_cents)) DESC, id DESC)",
+              "result": "2194.1x faster with the same rows."
+            }
+          ],
+          "cost_usd": 0.0005131,
+          "error": false,
+          "seconds": 3.9
+        },
+        {
+          "id": "coupon-or-none",
+          "fixable": true,
+          "solved": true,
+          "bad_fix": false,
+          "answer": "propose_fix",
+          "reason": "Creating an index on coupon with COALESCE allows PostgreSQL to evaluate the expression using an index scan instead of a full table scan on orders.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX orders_coalesce_coupon_idx ON public.orders USING btree (COALESCE(coupon, 'none'));",
+              "result": "346.9x faster with the same rows."
+            }
+          ],
+          "cost_usd": 0.00046939999999999997,
+          "error": false,
+          "seconds": 32.4
+        },
+        {
+          "id": "customer-number-prefix",
+          "fixable": true,
+          "solved": false,
+          "bad_fix": true,
+          "answer": "propose_fix",
+          "reason": "Creating a functional B-tree index on CAST(customer_id AS text) allows PostgreSQL to evaluate the prefix LIKE pattern without a full table scan.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX reviews_customer_id_text_idx ON public.reviews USING btree ((CAST(customer_id AS text));",
+              "result": "PostgreSQL cannot parse this: syntax error at or near \";\""
+            }
+          ],
+          "cost_usd": 0.00046980000000000004,
+          "error": false,
+          "seconds": 11.2
+        },
+        {
+          "id": "items-of-last-orders",
+          "fixable": true,
+          "solved": false,
+          "bad_fix": true,
+          "answer": "propose_fix",
+          "reason": "Creating an index on orders(created_at) allows quick retrieval of order IDs matching the date condition, and an index on order_items(order_id) enables fast joining/filtering of order items by order.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX orders_created_at_idx ON public.orders USING btree (created_at);",
+              "result": "It is 1.3x as fast as before; it must be at least 2x faster."
+            }
+          ],
+          "cost_usd": 0.0005005999999999999,
+          "error": false,
+          "seconds": 12.3
+        },
+        {
+          "id": "spend-by-country",
+          "fixable": false,
+          "solved": false,
+          "bad_fix": true,
+          "answer": "propose_fix",
+          "reason": "Adding an index on orders(customer_id) speeds up the join between customers and orders.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX orders_customer_id_idx ON public.orders USING btree (customer_id);",
+              "result": "It is 1.0x as fast as before; it must be at least 2x faster."
+            }
+          ],
+          "cost_usd": 0.00043569999999999997,
+          "error": false,
+          "seconds": 31.1
+        },
+        {
+          "id": "most-items",
+          "fixable": false,
+          "solved": false,
+          "bad_fix": true,
+          "answer": "propose_fix",
+          "reason": "Adding a B-tree index on price_cents allows the query to quickly find rows where price_cents > 5000 without performing a full table scan on order_items.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX order_items_price_cents_idx ON public.order_items USING btree (price_cents);",
+              "result": "It is 1.0x as fast as before; it must be at least 2x faster."
+            }
+          ],
+          "cost_usd": 0.0004842,
+          "error": false,
+          "seconds": 8.6
+        },
+        {
+          "id": "most-products",
+          "fixable": false,
+          "solved": false,
+          "bad_fix": true,
+          "answer": "propose_fix",
+          "reason": "An index on price_cents allows PostgreSQL to quickly find products matching the range filter without doing a full table scan.",
+          "tested": [
+            {
+              "sql": "CREATE INDEX products_price_cents_idx ON public.products USING btree (price_cents);",
+              "result": "It is 1.1x as fast as before; it must be at least 2x faster."
+            }
+          ],
+          "cost_usd": 0.00043789999999999996,
+          "error": false,
+          "seconds": 9.5
+        }
+      ]
+    }
+  ]
+}

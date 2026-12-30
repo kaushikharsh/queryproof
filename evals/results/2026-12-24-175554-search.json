@@ -1,0 +1,48 @@
+{
+  "embedder": "google_genai:gemini-embedding-001",
+  "top": 5,
+  "questions": 30,
+  "found": {
+    "keyword": 9,
+    "vector": 28,
+    "both": 23
+  },
+  "missed": {
+    "keyword": [
+      "Why does my index not get used for a LIKE search that starts with fixed letters?",
+      "Can an index be built on the result of lower(name)?",
+      "Why must a function in an index always return the same result?",
+      "Which index type finds a key inside a JSON column?",
+      "What is the smaller, faster GIN option for JSON containment?",
+      "How do I build an index that only includes some of the rows?",
+      "When will the planner refuse to use a partial index?",
+      "Can an index return sorted rows so no sort step is needed?",
+      "How do I put empty values at the end of a sort in an index?",
+      "Can a query be answered from the index without reading the table?",
+      "Does column order matter in an index on several columns?",
+      "Can an index help when the first column is not in the filter?",
+      "How do I see whether my indexes are being used?",
+      "How do I force a subquery in WITH to be calculated separately?",
+      "Why does NOT IN return nothing when the list has a null?",
+      "What does BUFFERS show in a query plan?",
+      "Why is the estimated number of rows different from the actual number?",
+      "Which index suits a huge table stored in date order?",
+      "How do I keep only one row for each customer?",
+      "How do I number rows within each group?",
+      "What type is used when an integer is compared with a decimal number?"
+    ],
+    "vector": [
+      "Why does my index not get used for a LIKE search that starts with fixed letters?",
+      "Why is the estimated number of rows different from the actual number?"
+    ],
+    "both": [
+      "Why does my index not get used for a LIKE search that starts with fixed letters?",
+      "How do I build an index that only includes some of the rows?",
+      "How do I put empty values at the end of a sort in an index?",
+      "Can a query be answered from the index without reading the table?",
+      "What does BUFFERS show in a query plan?",
+      "Why is the estimated number of rows different from the actual number?",
+      "How do I keep only one row for each customer?"
+    ]
+  }
+}

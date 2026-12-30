@@ -1,0 +1,18 @@
+[project]
+name = "queryproof"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = ["beautifulsoup4", "fastapi", "uvicorn", "langgraph", "langgraph-checkpoint-postgres", "langchain", "langchain-google-genai", "langchain-openai", "mcp>=2,<3", "psycopg[binary,pool]", "pglast", "python-dotenv"]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx"]
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["queryproof", "evals"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

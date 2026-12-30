@@ -1,0 +1,79 @@
+{
+ "id": "a5a976dea07d4165a971207c5031d57b",
+ "query": "SELECT id, name FROM products WHERE sku LIKE 'SKU-0123%' ORDER BY id",
+ "status": "waiting",
+ "reason": "An ordinary index sorts text by language rules, which LIKE cannot use. This one sorts character by character, so PostgreSQL can jump straight to codes that start with SKU-0123.",
+ "attempts": [
+  {
+   "kind": "index",
+   "sql": "CREATE INDEX IF NOT EXISTS qp_products_40bc271cc9 ON products (sku)",
+   "reason": "The query reads the whole products table because sku has no index.",
+   "sources": [],
+   "proof": {
+    "passed": false,
+    "reason": "It is 0.9x as fast as before; it must be at least 2x faster.",
+    "before_ms": 2.814,
+    "after_ms": 3.158,
+    "speedup": 0.8910702976567448,
+    "same_rows": true,
+    "plan_before": "Sort  (cost=4111.22..4111.25 rows=12 width=47) (actual rows=100.00 loops=1)\n  Sort Key: id\n  Sort Method: quicksort  Memory: 31kB\n  Buffers: shared hit=2611\n  ->  Seq Scan on products  (cost=0.00..4111.00 rows=12 width=47) (actual rows=100.00 loops=1)\n        Filter: (sku ~~ 'SKU-0123%'::text)\n        Rows Removed by Filter: 119900\n        Buffers: shared hit=2611\nPlanning Time: 0.008 ms\nExecution Time: 2.641 ms",
+    "plan_after": "Sort  (cost=4111.22..4111.25 rows=12 width=47) (actual rows=100.00 loops=1)\n  Sort Key: id\n  Sort Method: quicksort  Memory: 31kB\n  Buffers: shared hit=2611\n  ->  Seq Scan on products  (cost=0.00..4111.00 rows=12 width=47) (actual rows=100.00 loops=1)\n        Filter: (sku ~~ 'SKU-0123%'::text)\n        Rows Removed by Filter: 119900\n        Buffers: shared hit=2611\nPlanning Time: 0.062 ms\nExecution Time: 5.404 ms"
+   }
+  },
+  {
+   "kind": "index",
+   "sql": "CREATE INDEX IF NOT EXISTS qp_products_f21b1d4e1e ON products (sku text_pattern_ops)",
+   "reason": "An ordinary index sorts text by language rules, which LIKE cannot use. This one sorts character by character, so PostgreSQL can jump straight to codes that start with SKU-0123.",
+   "sources": [
+    {
+     "id": "D1275",
+     "title": "Operator Classes and Operator Families",
+     "url": "https://www.postgresql.org/docs/18/indexes-opclass.html"
+    }
+   ],
+   "proof": {
+    "passed": true,
+    "reason": "97.0x faster with the same rows.",
+    "before_ms": 2.813,
+    "after_ms": 0.028999999999999998,
+    "speedup": 97.00000000000001,
+    "same_rows": true,
+    "plan_before": "Sort  (cost=4111.22..4111.25 rows=12 width=47) (actual rows=100.00 loops=1)\n  Sort Key: id\n  Sort Method: quicksort  Memory: 31kB\n  Buffers: shared hit=2611\n  ->  Seq Scan on products  (cost=0.00..4111.00 rows=12 width=47) (actual rows=100.00 loops=1)\n        Filter: (sku ~~ 'SKU-0123%'::text)\n        Rows Removed by Filter: 119900\n        Buffers: shared hit=2611\nPlanning Time: 0.015 ms\nExecution Time: 2.909 ms",
+    "plan_after": "Sort  (cost=2213.33..2216.36 rows=1212 width=47) (actual rows=100.00 loops=1)\n  Sort Key: id\n  Sort Method: quicksort  Memory: 31kB\n  Buffers: shared hit=6\n  ->  Bitmap Heap Scan on products  (cost=32.60..2151.25 rows=1212 width=47) (actual rows=100.00 loops=1)\n        Filter: (sku ~~ 'SKU-0123%'::text)\n        Heap Blocks: exact=3\n        Buffers: shared hit=6\n        ->  Bitmap Index Scan on qp_products_f21b1d4e1e  (cost=0.00..32.30 rows=1188 width=0) (actual rows=100.00 loops=1)\n              Index Cond: ((sku ~>=~ 'SKU-0123'::text) AND (sku ~<~ 'SKU-0124'::text))\n              Index Searches: 1\n              Buffers: shared hit=3\nPlanning Time: 0.011 ms\nExecution Time: 0.015 ms"
+   }
+  }
+ ],
+ "fix_hash": "3d06855b6e58276b8a216a7eb783c13c1c8e6b8e345c311942cf1f04483c5241",
+ "cost_usd": 0.0,
+ "model_calls": 4,
+ "steps": [
+  {
+   "tool": "describe_table",
+   "detail": "products",
+   "done": true,
+   "attempt": null,
+   "note": ""
+  },
+  {
+   "tool": "propose_fix",
+   "detail": "CREATE INDEX ON products (sku)",
+   "done": true,
+   "attempt": 0,
+   "note": ""
+  },
+  {
+   "tool": "search_docs",
+   "detail": "text_pattern_ops operator class for LIKE pattern matching",
+   "done": true,
+   "attempt": null,
+   "note": ""
+  },
+  {
+   "tool": "propose_fix",
+   "detail": "CREATE INDEX ON products (sku text_pattern_ops)",
+   "done": true,
+   "attempt": 1,
+   "note": ""
+  }
+ ]
+}
