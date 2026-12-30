@@ -138,10 +138,11 @@
   .guide > * + * { margin-top: 1rem; }
   .guide > h3 { @apply mt-8 text-lg font-semibold; }
   .guide > ul { @apply list-disc space-y-2 pl-5; }
+  .guide > ol { @apply list-decimal space-y-2 pl-6; }
   .guide a { @apply text-primary underline underline-offset-4; }
   .guide code { @apply font-mono text-[0.9em]; }
   .guide :not(pre) > code { @apply rounded-sm bg-muted px-1 py-0.5 break-words; }
-  .guide > p, .guide > ul { max-width: 68ch; }
+  .guide > p, .guide > ul, .guide > ol { max-width: 68ch; }
   .guide th { @apply border-b border-foreground/40 py-2 pr-6 text-left align-bottom font-semibold; }
   .guide td { @apply border-b py-2.5 pr-6 align-top; }
 }

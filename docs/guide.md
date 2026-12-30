@@ -164,6 +164,27 @@ One PostgreSQL server holds all the data. The **sample shop** is what gets fixed
 docs and past fixes. Each test gets a **throwaway copy** of the shop, deleted straight after. The website and MCP server
 work on their own copy of the shop, so nothing you approve there changes the measured results below.
 
+## Built with
+
+| Technology | What it does here | Where |
+|---|---|---|
+| **Python 3.12** | Everything behind the website | `queryproof`, `evals` |
+| **PostgreSQL 18** | Holds the sample shop, the test copies, saved runs and the docs | `queryproof/db.py`, `sql/shop.sql` |
+| **pgvector** | Finds docs and past fixes by meaning | `queryproof/library.py` |
+| **LangGraph** | Runs the agent's steps, saves them, and pauses for your approval | `queryproof/agent.py` |
+| **LangChain** | Gives every AI provider the same interface | `queryproof/model.py` |
+| **Google Gemini** | The AI model that suggests fixes, and the embeddings for search | Set in `.env` |
+| **pglast** | Reads SQL with PostgreSQL's own parser, for the safety checks | `queryproof/guard.py` |
+| **psycopg** | Connects Python to PostgreSQL | `queryproof/db.py` |
+| **FastAPI** | The web API | `queryproof/web.py` |
+| **MCP** | Lets AI tools such as Claude use QueryProof | `queryproof/mcp_server.py` |
+| **React and TypeScript** | The website | `web/src` |
+| **Tailwind CSS and shadcn/ui** | The website's styling, buttons and dialogs | `web/src/components/ui` |
+| **Vite** | Builds the website | `web/vite.config.ts` |
+| **pytest and Vitest** | Automated tests | `tests`, `web/src/recorded.test.ts` |
+| **Docker** | Runs PostgreSQL on your computer | `compose.yaml` |
+| **GitHub Actions and Pages** | Run the tests and publish the online demo | `.github/workflows` |
+
 ## How the AI parts work
 
 **Agent.** The model works in a loop: it asks for a fact, reads the answer, and chooses what to do next. It ends by suggesting
@@ -172,16 +193,45 @@ a fix or saying none is needed. The loop has hard limits, so it cannot run forev
 **Tools.** The model cannot run SQL. It can only ask for one of a few named tools, such as "describe this table". Code checks
 each request and decides what to send back.
 
-**Document search (RAG).** The PostgreSQL docs are split into sections, and an embedding model turns each one into numbers that
-stand for its meaning. The sections closest to the model's question come back with links. If the embedding service fails,
-keyword search takes over.
-
 **Learning from failure.** When a fix fails its test, the model is told why and can try something else.
 
 **Human approval.** The run pauses and is saved until you decide. Your approval covers one exact piece of SQL.
 
 **Measuring quality.** A fixed set of test queries, each with a known answer, shows whether a change really made the agent
 better. That is how document search was found to add cost without a clear gain.
+
+### RAG: how the AI uses the PostgreSQL docs
+
+RAG means retrieval-augmented generation: the AI looks things up before it answers, and does not rely on memory alone.
+
+1. **Load.** 50 pages of the PostgreSQL docs are split by heading into sections of at most 1,800 characters (`queryproof/load_docs.py`).
+2. **Embed.** Gemini's embedding model turns each section into 768 numbers that stand for its meaning. pgvector stores them.
+3. **Search.** The AI asks a question in plain words, and the four sections closest in meaning come back (`search_docs` in
+   `queryproof/library.py`). If the embedding service fails, keyword search takes over.
+4. **Answer.** The AI suggests a fix and names the sections it used. You see them as links under the fix.
+5. **Remember.** Fixes you approve are saved too, and similar ones are shown to the AI for later queries (`similar_fixes`).
+
+The website and the terminal use RAG. The final score was measured without it. In development it had shown
+no clear gain.
+
+### AI engineering concepts, and where to find them
+
+| Concept | How it is used here | Where |
+|---|---|---|
+| **AI agent** | A loop of thinking, using tools and checking results, built as a LangGraph graph | `queryproof/agent.py` |
+| **Tool calling** | The AI can only ask for named tools, and code decides what runs | `queryproof/agent.py`, `queryproof/inspector.py` |
+| **RAG** | The docs and past fixes are searched before a fix is suggested | `queryproof/library.py`, `queryproof/load_docs.py` |
+| **Embeddings and vector search** | Text is compared by meaning with pgvector | `queryproof/library.py` |
+| **Memory** | Every step is saved, and approved fixes are remembered | `queryproof/agent.py`, `queryproof/library.py` |
+| **Self-correction** | A failed test goes back to the AI with the reason | `queryproof/agent.py` |
+| **Human in the loop** | The run pauses until a person approves the exact SQL | `queryproof/agent.py` |
+| **Guardrails** | An allowlist checks every query and fix before it runs | `queryproof/guard.py` |
+| **Checked answers** | Each fix is measured on a copy, so a confident wrong answer fails | `queryproof/prover.py` |
+| **Prompt-injection defence** | 20 attacks are tried with the defences off and on | `evals/attacks.py` |
+| **Evaluation** | The agent is scored on queries with known answers, and so is the search | `evals/score.py`, `evals/search.py` |
+| **Cost control** | Limits on tests, model calls and spending | `queryproof/agent.py` |
+| **Switching models** | One setting changes the AI provider | `queryproof/model.py` |
+| **MCP** | Other AI tools can use QueryProof's tools | `queryproof/mcp_server.py` |
 
 ## What a result means
 
@@ -244,6 +294,8 @@ This is the result on 20 queries kept aside until the agent was finished: 17 slo
 | Healthy queries left alone, of 3 | 0, 0, 0 | 3, 3, 3 |
 | Bad fixes handed over | 9, 11, 11 | 0, 0, 0 |
 | Cost at paid prices, all 60 answers | $0.03 | $0.15 |
+
+The agent was measured without document search (RAG).
 
 **Over three runs, the agent fixed 47 of 51 and the model alone fixed 29 of 51.** The model alone also handed over 31 fixes that
 failed their test.
