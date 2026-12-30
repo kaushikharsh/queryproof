@@ -1,3 +1,9 @@
+import * as recorded from "./recorded"
+
+/** True on GitHub Pages, which has no server: runs there are recordings. */
+export const RECORDED = import.meta.env.MODE === "pages"
+export const REPOSITORY = "https://github.com/kaushikharsh/queryproof"
+
 export type Proof = {
   passed: boolean
   reason: string
@@ -54,9 +60,9 @@ async function call<T>(path: string, body?: unknown): Promise<T> {
   return answer
 }
 
-export const getSettings = () => call<Settings>("/settings")
-export const getSamples = () => call<Sample[]>("/samples")
-export const startRun = (query: string) => call<Run>("/runs", { query })
-export const getRun = (id: string) => call<Run>(`/runs/${encodeURIComponent(id)}`)
+export const getSettings = () => RECORDED ? recorded.getSettings() : call<Settings>("/settings")
+export const getSamples = () => RECORDED ? recorded.getSamples() : call<Sample[]>("/samples")
+export const startRun = (query: string) => RECORDED ? recorded.startRun(query) : call<Run>("/runs", { query })
+export const getRun = (id: string) => RECORDED ? recorded.getRun(id) : call<Run>(`/runs/${encodeURIComponent(id)}`)
 export const decide = (run: Run, approved: boolean) =>
-  call<Run>(`/runs/${run.id}/decision`, { approved, fix_hash: run.fix_hash })
+  RECORDED ? recorded.decide(run, approved) : call<Run>(`/runs/${run.id}/decision`, { approved, fix_hash: run.fix_hash })

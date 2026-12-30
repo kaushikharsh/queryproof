@@ -1,7 +1,10 @@
 """Checks the scoring arithmetic with models that always give the same answer."""
 
+import json
+
 from langchain_core.messages import AIMessage
 
+from evals import score as score_module
 from evals.cases import CASES
 from evals.score import score, summarise
 from queryproof.model import PRICES
@@ -48,3 +51,24 @@ def test_repeated_runs_show_which_cases_were_luck():
     summary = summarise([run(2, True), run(1, False), run(1, False)])
     assert summary["fixed_per_run"] == [2, 1, 1] and summary["solved_in_runs"] == {"a": 3, "b": 1}
     assert summary["cost_usd"] == 0.03
+
+
+class SilentModel(FixedModel):
+    def invoke(self, messages):
+        raise TimeoutError("private detail")
+
+
+def test_a_model_that_does_not_answer_is_an_error_not_a_wrong_answer():
+    result = score("plain", THREE, SilentModel("", {}), PRICES["openai:gpt-6.1-terra"])
+    assert (result["errors"], result["fixed"], result["bad_fixes"]) == (3, 0, 0)
+    assert "private detail" not in json.dumps(result)
+
+
+def test_an_incomplete_score_stops_early_and_says_not_to_publish(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr("sys.argv", ["score", "--mode", "plain", "--split", "build", "--runs", "3"])
+    monkeypatch.setattr(score_module, "load_model", lambda: (SilentModel("", {}), PRICES["openai:gpt-6.1-terra"]))
+    monkeypatch.setattr(score_module, "RESULTS", tmp_path)
+    score_module.main()
+    assert "Do not publish this score" in capsys.readouterr().out
+    [saved] = tmp_path.iterdir()
+    assert len(json.loads(saved.read_text())["runs"]) == 1

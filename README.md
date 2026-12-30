@@ -3,6 +3,8 @@
 An AI agent that finds why a PostgreSQL query is slow, suggests a fix, and **proves the fix on a copy of the database**
 before a person approves it.
 
+**[Try the online demo](https://kaushikharsh.github.io/queryproof/)**: real runs played back in your browser, with nothing to install.
+
 New here? Read the [guide](docs/guide.md): what it does, how it works, how it stays safe, and measured results.
 
 ## Install
@@ -44,6 +46,16 @@ QP_MODEL=demo .venv/bin/python -m queryproof.web
 
 `python -m queryproof.mcp_server` is an MCP server, so AI tools can investigate queries and test fixes. Only you can approve one,
 on the website. See **Use it from Claude** in the [guide](docs/guide.md#use-it-from-claude).
+
+## Tests
+
+```bash
+.venv/bin/pytest
+npm --prefix web test
+```
+
+The Python tests need the database running, but no AI key. They use a scripted model and a real PostgreSQL, and run on GitHub after
+every change. The [guide](docs/guide.md#how-it-is-tested) lists what they cover.
 
 ## Status
 

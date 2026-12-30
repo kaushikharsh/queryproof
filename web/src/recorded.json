@@ -1,0 +1,305 @@
+[
+ {
+  "title": "Find products by code",
+  "about": "The obvious index does nothing here",
+  "query": "SELECT id, name FROM products WHERE sku LIKE 'SKU-0123%' ORDER BY id",
+  "run": {
+   "query": "SELECT id, name FROM products WHERE sku LIKE 'SKU-0123%' ORDER BY id",
+   "status": "waiting",
+   "reason": "Creating a B-tree index on sku using text_pattern_ops allows the LIKE prefix query to be answered via an index scan rather than a sequential scan.",
+   "attempts": [
+    {
+     "kind": "index",
+     "sql": "CREATE INDEX IF NOT EXISTS qp_products_f21b1d4e1e ON products (sku text_pattern_ops)",
+     "reason": "Creating a B-tree index on sku using text_pattern_ops allows the LIKE prefix query to be answered via an index scan rather than a sequential scan.",
+     "sources": [
+      {
+       "id": "D1275",
+       "title": "Operator Classes and Operator Families",
+       "url": "https://www.postgresql.org/docs/18/indexes-opclass.html"
+      },
+      {
+       "id": "D1287",
+       "title": "Index Types > B-Tree",
+       "url": "https://www.postgresql.org/docs/18/indexes-types.html"
+      }
+     ],
+     "proof": {
+      "passed": true,
+      "reason": "125.4x faster with the same rows.",
+      "before_ms": 9.783000000000001,
+      "after_ms": 0.078,
+      "speedup": 125.42307692307693,
+      "same_rows": true,
+      "plan_before": "Sort  (cost=4111.22..4111.25 rows=12 width=47) (actual rows=100.00 loops=1)\n  Sort Key: id\n  Sort Method: quicksort  Memory: 31kB\n  Buffers: shared hit=2611\n  ->  Seq Scan on products  (cost=0.00..4111.00 rows=12 width=47) (actual rows=100.00 loops=1)\n        Filter: (sku ~~ 'SKU-0123%'::text)\n        Rows Removed by Filter: 119900\n        Buffers: shared hit=2611\nPlanning Time: 0.048 ms\nExecution Time: 9.020 ms",
+      "plan_after": "Sort  (cost=8.66..8.69 rows=12 width=47) (actual rows=100.00 loops=1)\n  Sort Key: id\n  Sort Method: quicksort  Memory: 31kB\n  Buffers: shared hit=6\n  ->  Index Scan using qp_products_f21b1d4e1e on products  (cost=0.42..8.44 rows=12 width=47) (actual rows=100.00 loops=1)\n        Index Cond: ((sku ~>=~ 'SKU-0123'::text) AND (sku ~<~ 'SKU-0124'::text))\n        Filter: (sku ~~ 'SKU-0123%'::text)\n        Index Searches: 1\n        Buffers: shared hit=6\nPlanning Time: 0.025 ms\nExecution Time: 0.030 ms"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "tool": "describe_table",
+     "detail": "products",
+     "done": true,
+     "attempt": null,
+     "note": ""
+    },
+    {
+     "tool": "search_docs",
+     "detail": "pattern matching B-tree index operator class varchar text prefix search",
+     "done": true,
+     "attempt": null,
+     "note": ""
+    },
+    {
+     "tool": "column_stats",
+     "detail": "products.sku",
+     "done": true,
+     "attempt": null,
+     "note": ""
+    },
+    {
+     "tool": "propose_fix",
+     "detail": "CREATE INDEX products_sku_pattern_idx ON products (sku text_pattern_ops);",
+     "done": true,
+     "attempt": 0,
+     "note": ""
+    }
+   ],
+   "fix_hash": null
+  }
+ },
+ {
+  "title": "Events on one day",
+  "about": "A function hides the date from its index",
+  "query": "SELECT id, kind, path FROM events WHERE date(created_at) = '2025-03-14' ORDER BY id",
+  "run": {
+   "query": "SELECT id, kind, path FROM events WHERE date(created_at) = '2025-03-14' ORDER BY id",
+   "status": "waiting",
+   "reason": "Rewriting date(created_at) = '2025-03-14' to a sargable range query (created_at >= '2025-03-14' AND created_at < '2025-03-15') allows PostgreSQL to use the existing events_created_at_idx index instead of performing a sequential scan.",
+   "attempts": [
+    {
+     "kind": "rewrite",
+     "sql": "SELECT id, kind, path FROM events WHERE created_at >= '2025-03-14' AND created_at < '2025-03-15' ORDER BY id",
+     "reason": "Rewriting date(created_at) = '2025-03-14' to a sargable range query (created_at >= '2025-03-14' AND created_at < '2025-03-15') allows PostgreSQL to use the existing events_created_at_idx index instead of performing a sequential scan.",
+     "sources": [
+      {
+       "id": "D1262",
+       "title": "Indexes on Expressions",
+       "url": "https://www.postgresql.org/docs/18/indexes-expressional.html"
+      }
+     ],
+     "proof": {
+      "passed": true,
+      "reason": "106.2x faster with the same rows.",
+      "before_ms": 36.308,
+      "after_ms": 0.34199999999999997,
+      "speedup": 106.16374269005848,
+      "same_rows": true,
+      "plan_before": "Sort  (cost=11689.66..11694.66 rows=2000 width=19) (actual rows=1095.00 loops=1)\n  Sort Key: id\n  Sort Method: quicksort  Memory: 92kB\n  Buffers: shared hit=5580\n  ->  Seq Scan on events  (cost=0.00..11580.00 rows=2000 width=19) (actual rows=1095.00 loops=1)\n        Filter: (date(created_at) = '2025-03-14'::date)\n        Rows Removed by Filter: 398905\n        Buffers: shared hit=5580\nPlanning Time: 0.066 ms\nExecution Time: 42.394 ms",
+      "plan_after": "Sort  (cost=108.14..110.86 rows=1089 width=19) (actual rows=1095.00 loops=1)\n  Sort Key: id\n  Sort Method: quicksort  Memory: 92kB\n  Buffers: shared hit=22\n  ->  Index Scan using events_created_at_idx on events  (cost=0.42..53.20 rows=1089 width=19) (actual rows=1095.00 loops=1)\n        Index Cond: ((created_at >= '2025-03-14 00:00:00+00'::timestamp with time zone) AND (created_at < '2025-03-15 00:00:00+00'::timestamp with time zone))\n        Index Searches: 1\n        Buffers: shared hit=22\nPlanning Time: 0.021 ms\nExecution Time: 0.313 ms"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "tool": "describe_table",
+     "detail": "events",
+     "done": true,
+     "attempt": null,
+     "note": ""
+    },
+    {
+     "tool": "search_docs",
+     "detail": "index on expression date extract year month day timestamp",
+     "done": true,
+     "attempt": null,
+     "note": ""
+    },
+    {
+     "tool": "search_docs",
+     "detail": "range query timestamp index instead of date function",
+     "done": true,
+     "attempt": null,
+     "note": ""
+    },
+    {
+     "tool": "explain",
+     "detail": "SELECT id, kind, path FROM events WHERE created_at >= '2025-03-14' AND created_at < '2025-03-15' ORDER BY id",
+     "done": true,
+     "attempt": null,
+     "note": ""
+    },
+    {
+     "tool": "propose_fix",
+     "detail": "SELECT id, kind, path FROM events WHERE created_at >= '2025-03-14' AND created_at < '2025-03-15' ORDER BY id",
+     "done": true,
+     "attempt": 0,
+     "note": ""
+    }
+   ],
+   "fix_hash": null
+  }
+ },
+ {
+  "title": "Review counts for 100 products",
+  "about": "Fixed by changing the query",
+  "query": "SELECT p.id, coalesce(s.n, 0) AS reviews FROM products p LEFT JOIN (SELECT product_id, count(*) AS n FROM reviews GROUP BY product_id) s ON s.product_id = p.id WHERE p.id BETWEEN 60001 AND 60100 ORDER BY p.id",
+  "run": {
+   "query": "SELECT p.id, COALESCE(s.n, 0) AS reviews FROM products AS p LEFT JOIN (SELECT product_id, count(*) AS n FROM reviews GROUP BY product_id) AS s ON s.product_id = p.id WHERE p.id BETWEEN 60001 AND 60100 ORDER BY p.id",
+   "status": "waiting",
+   "reason": "Rewriting the query using a LATERAL join allows the planner to efficiently perform an index scan on the reviews table for each product in the filtered range rather than scanning and aggregating the entire reviews table.",
+   "attempts": [
+    {
+     "kind": "rewrite",
+     "sql": "SELECT p.id, COALESCE(s.n, 0) AS reviews FROM products AS p LEFT JOIN LATERAL (SELECT count(*) AS n FROM reviews WHERE product_id = p.id) AS s ON TRUE WHERE p.id BETWEEN 60001 AND 60100 ORDER BY p.id",
+     "reason": "Rewriting the query using a LATERAL join allows the planner to efficiently perform an index scan on the reviews table for each product in the filtered range rather than scanning and aggregating the entire reviews table.",
+     "sources": [
+      {
+       "id": "D1339",
+       "title": "Table Expressions > LATERAL Subqueries",
+       "url": "https://www.postgresql.org/docs/18/queries-table-expressions.html"
+      },
+      {
+       "id": "D1340",
+       "title": "Table Expressions > LATERAL Subqueries",
+       "url": "https://www.postgresql.org/docs/18/queries-table-expressions.html"
+      }
+     ],
+     "proof": {
+      "passed": true,
+      "reason": "148.8x faster with the same rows.",
+      "before_ms": 31.101,
+      "after_ms": 0.209,
+      "speedup": 148.80861244019138,
+      "same_rows": true,
+      "plan_before": "Merge Left Join  (cost=0.71..12896.48 rows=95 width=12) (actual rows=100.00 loops=1)\n  Merge Cond: (p.id = reviews.product_id)\n  Buffers: shared hit=347\n  ->  Index Only Scan using products_pkey on products p  (cost=0.29..6.19 rows=95 width=4) (actual rows=100.00 loops=1)\n        Index Cond: ((id >= 60001) AND (id <= 60100))\n        Heap Fetches: 0\n        Index Searches: 1\n        Buffers: shared hit=4\n  ->  GroupAggregate  (cost=0.42..11693.25 rows=95683 width=12) (actual rows=57995.00 loops=1)\n        Group Key: reviews.product_id\n        Buffers: shared hit=343\n        ->  Index Only Scan using reviews_product_id_idx on reviews  (cost=0.42..8736.42 rows=400000 width=4) (actual rows=200251.00 loops=1)\n              Heap Fetches: 0\n              Index Searches: 1\n              Buffers: shared hit=343\nPlanning Time: 0.130 ms\nExecution Time: 29.065 ms",
+      "plan_after": "Nested Loop Left Join  (cost=4.79..435.83 rows=95 width=12) (actual rows=100.00 loops=1)\n  Buffers: shared hit=305\n  ->  Index Only Scan using products_pkey on products p  (cost=0.29..6.19 rows=95 width=4) (actual rows=100.00 loops=1)\n        Index Cond: ((id >= 60001) AND (id <= 60100))\n        Heap Fetches: 0\n        Index Searches: 1\n        Buffers: shared hit=4\n  ->  Aggregate  (cost=4.50..4.51 rows=1 width=8) (actual rows=1.00 loops=100)\n        Buffers: shared hit=301\n        ->  Index Only Scan using reviews_product_id_idx on reviews  (cost=0.42..4.49 rows=4 width=0) (actual rows=3.23 loops=100)\n              Index Cond: (product_id = p.id)\n              Heap Fetches: 0\n              Index Searches: 100\n              Buffers: shared hit=301\nPlanning Time: 0.039 ms\nExecution Time: 0.136 ms"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "tool": "search_docs",
+     "detail": "left join with group by aggregate subquery performance optimization index",
+     "done": true,
+     "attempt": null,
+     "note": ""
+    },
+    {
+     "tool": "describe_table",
+     "detail": "reviews",
+     "done": true,
+     "attempt": null,
+     "note": ""
+    },
+    {
+     "tool": "describe_table",
+     "detail": "products",
+     "done": true,
+     "attempt": null,
+     "note": ""
+    },
+    {
+     "tool": "explain",
+     "detail": "SELECT p.id, COALESCE(s.n, 0) AS reviews FROM products AS p LEFT JOIN LATERAL (SELECT count(*) AS n FROM reviews WHERE product_id = p.id) AS s ON true WHERE p.id BETWEEN 60001 AND 60100 ORDER BY p.id",
+     "done": true,
+     "attempt": null,
+     "note": ""
+    },
+    {
+     "tool": "search_docs",
+     "detail": "lateral join rewrite aggregation performance",
+     "done": true,
+     "attempt": null,
+     "note": ""
+    },
+    {
+     "tool": "propose_fix",
+     "detail": "SELECT p.id, COALESCE(s.n, 0) AS reviews FROM products AS p LEFT JOIN LATERAL (SELECT count(*) AS n FROM reviews WHERE product_id = p.id) AS s ON true WHERE p.id BETWEEN 60001 AND 60100 ORDER BY p.id",
+     "done": true,
+     "attempt": 0,
+     "note": ""
+    }
+   ],
+   "fix_hash": null
+  }
+ },
+ {
+  "title": "Average delivered order",
+  "about": "Nothing to fix",
+  "query": "SELECT count(*), avg(total_cents) FROM orders WHERE status = 'delivered'",
+  "run": {
+   "query": "SELECT count(*), avg(total_cents) FROM orders WHERE status = 'delivered'",
+   "status": "no_fix",
+   "reason": "The query performs a full table or large index scan reading ~270,000 rows (90% of the table), which inherently takes time due to IO/CPU overhead, and further optimization below current levels is limited by the dataset size.",
+   "attempts": [
+    {
+     "kind": "index",
+     "sql": "CREATE INDEX IF NOT EXISTS qp_orders_87a79808ac ON orders (total_cents) WHERE status = 'delivered'",
+     "reason": "Create a partial index on total_cents filtered by status = 'delivered', allowing an index-only scan or fast index scan for computing the count and average of delivered orders.",
+     "sources": [
+      {
+       "id": "D1280",
+       "title": "Partial Indexes",
+       "url": "https://www.postgresql.org/docs/18/indexes-partial.html"
+      },
+      {
+       "id": "D1281",
+       "title": "Partial Indexes",
+       "url": "https://www.postgresql.org/docs/18/indexes-partial.html"
+      }
+     ],
+     "proof": {
+      "passed": false,
+      "reason": "It is 1.4x as fast as before; it must be at least 2x faster.",
+      "before_ms": 13.768,
+      "after_ms": 10.173,
+      "speedup": 1.3533864150201513,
+      "same_rows": true,
+      "plan_before": "Aggregate  (cost=7599.80..7599.81 rows=1 width=40) (actual rows=1.00 loops=1)\n  Buffers: shared hit=2497\n  ->  Seq Scan on orders  (cost=0.00..6247.00 rows=270560 width=4) (actual rows=270229.00 loops=1)\n        Filter: (status = 'delivered'::text)\n        Rows Removed by Filter: 29771\n        Buffers: shared hit=2497\nPlanning Time: 0.040 ms\nExecution Time: 13.830 ms",
+      "plan_after": "Aggregate  (cost=7324.82..7324.84 rows=1 width=40) (actual rows=1.00 loops=1)\n  Buffers: shared hit=481\n  ->  Index Only Scan using qp_orders_87a79808ac on orders  (cost=0.42..5975.72 rows=269820 width=4) (actual rows=270229.00 loops=1)\n        Heap Fetches: 0\n        Index Searches: 1\n        Buffers: shared hit=481\nPlanning Time: 0.021 ms\nExecution Time: 10.099 ms"
+     }
+    }
+   ],
+   "steps": [
+    {
+     "tool": "describe_table",
+     "detail": "orders",
+     "done": true,
+     "attempt": null,
+     "note": ""
+    },
+    {
+     "tool": "column_stats",
+     "detail": "orders.status",
+     "done": true,
+     "attempt": null,
+     "note": ""
+    },
+    {
+     "tool": "search_docs",
+     "detail": "partial index for count and avg aggregate query on filtered rows",
+     "done": true,
+     "attempt": null,
+     "note": ""
+    },
+    {
+     "tool": "propose_fix",
+     "detail": "CREATE INDEX orders_delivered_total_cents_idx ON orders (total_cents) WHERE status = 'delivered';",
+     "done": true,
+     "attempt": 0,
+     "note": ""
+    },
+    {
+     "tool": "no_fix_needed",
+     "detail": "",
+     "done": true,
+     "attempt": null,
+     "note": ""
+    }
+   ],
+   "fix_hash": null
+  }
+ }
+]

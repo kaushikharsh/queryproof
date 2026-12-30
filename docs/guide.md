@@ -15,7 +15,10 @@ It works on a made-up online shop with about 2 million rows. It does not connect
 
 ## Quick start
 
-After [installing](../README.md), start the website and open <http://localhost:8000>:
+**Just looking?** The [online demo](https://kaushikharsh.github.io/queryproof/) plays back real runs in your browser, with nothing to
+install. It has no AI or database behind it, so it can't take your own query.
+
+After [installing](https://github.com/kaushikharsh/queryproof#install), start the website and open <http://localhost:8000>:
 
 ```bash
 .venv/bin/python -m queryproof.web
@@ -273,6 +276,22 @@ the documentation behind a fix.
 
 **Finding the right section:** the right section was in the top 5 for 28 of 30 questions by meaning, 9 by keyword, and 23 with both
 combined, so it searches by meaning.
+
+## How it is tested
+
+More than 230 automated tests cover the project. They run on every change, against a real PostgreSQL database with the full sample
+shop, and need no AI key. A scripted model stands in for the AI, so the same input always gives the same result.
+
+| Tested | Examples |
+|---|---|
+| **SQL guard** | Deletes, hidden second statements and dangerous functions are refused |
+| **Prover** | Useless fixes, changed rows and changed order all fail |
+| **Agent** | Retries, limits, restarts, and approval of the exact SQL shown |
+| **Website, MCP server and terminal** | Decisions, error messages, and requests from other sites |
+| **Attacks** | The 11 hijacked-model attacks do no harm |
+| **Test queries** | Every reference answer passes and every trap fails |
+
+Tests check the code. The scores above check the AI.
 
 ## Limits
 

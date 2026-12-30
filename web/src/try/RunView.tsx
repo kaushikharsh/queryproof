@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { decide, type Problem, type Run, type Step } from "@/api"
+import { decide, RECORDED, type Problem, type Run, type Step } from "@/api"
 import { ProofSheet } from "@/components/ProofSheet"
 import { Sql } from "@/components/Sql"
 import {
@@ -14,7 +14,9 @@ function headline(run: Run) {
     case "running": return "Working on your query"
     case "applying": return "Creating the index"
     case "waiting": return "This fix passed. Do you approve it?"
-    case "approved": return kind === "index" ? "Approved. The index is in place." : "Approved. Now change the query in your app."
+    case "approved":
+      if (RECORDED) return "Approved, in this recording"
+      return kind === "index" ? "Approved. The index is in place." : "Approved. Now change the query in your app."
     case "rejected": return "Rejected. Nothing was changed."
     case "no_fix": return "This query does not need a fix"
     case "failed": return "No fix found"
@@ -89,9 +91,11 @@ function Decision({ run, onChange }: { run: Run; onChange: (run: Run) => void })
   return (
     <div className="space-y-3">
       <p className="max-w-prose text-muted-foreground">
-        {fix.kind === "index"
-          ? "Approving creates the index in this website's sample shop."
-          : "Approving saves the new query for you to copy. It changes nothing in the database."}
+        {RECORDED
+          ? "This is a recording, so your choice changes nothing. In the full app, only an approved index is created."
+          : fix.kind === "index"
+            ? "Approving creates the index in this website's sample shop."
+            : "Approving saves the new query for you to copy. It changes nothing in the database."}
       </p>
       <div className="flex flex-wrap gap-3">
         {fix.kind === "index" ? (

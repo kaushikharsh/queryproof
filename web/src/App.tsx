@@ -2,14 +2,15 @@ import { lazy, Suspense, useEffect, useState, type MouseEvent } from "react"
 import { TryIt } from "@/try/TryIt"
 
 const Documentation = lazy(() => import("@/docs/Documentation"))
+const HOME = import.meta.env.BASE_URL, DOCS = `${HOME}docs`
 const PAGES = [
-  { path: "/", name: "Try it" },
-  { path: "/docs", name: "Documentation" },
+  { path: HOME, name: "Try it" },
+  { path: DOCS, name: "Documentation" },
 ]
 
 export default function App() {
   const [path, setPath] = useState(location.pathname)
-  const docs = path === "/docs"
+  const docs = path === DOCS
 
   useEffect(() => {
     const update = () => setPath(location.pathname)
@@ -36,7 +37,7 @@ export default function App() {
       </a>
       <header className="sticky top-0 z-20 border-b bg-background">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
-          <a href="/" onClick={(event) => open(event, "/")} className="flex min-h-11 items-center gap-2.5 text-lg font-bold">
+          <a href={HOME} onClick={(event) => open(event, HOME)} className="flex min-h-11 items-center gap-2.5 text-lg font-bold">
             <span aria-hidden className="grid w-6 gap-1">
               <span className="h-1.5 bg-foreground" />
               <span className="h-1.5 w-1.5 bg-pass" />

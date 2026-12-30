@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
-import { getRun, getSamples, getSettings, Problem, startRun, type Run, type Sample, type Settings } from "@/api"
+import { getRun, getSamples, getSettings, Problem, RECORDED, REPOSITORY, startRun, type Run, type Sample, type Settings } from "@/api"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
@@ -67,7 +67,7 @@ export function TryIt() {
     setProblem("")
     try {
       const next = await startRun(query)
-      history.replaceState(null, "", `/?run=${next.id}`)
+      history.replaceState(null, "", `${import.meta.env.BASE_URL}?run=${next.id}`)
       setRun(next)
       setRunId(next.id)
       justStarted.current = true
@@ -85,6 +85,11 @@ export function TryIt() {
       <p className="mt-4 max-w-prose text-lg text-muted-foreground">
         An AI suggests a fix. QueryProof tests it on a copy of the database, then waits for you to approve it.
       </p>
+      {RECORDED && (
+        <p className="mt-4 max-w-prose">
+          This online demo plays back real runs, recorded on 30 December 2026. To test your own query, <a href={`${REPOSITORY}#install`} className="text-primary underline underline-offset-4">run QueryProof on your computer</a>.
+        </p>
+      )}
       <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)] lg:gap-14">
         <form onSubmit={start} className="space-y-6">
           <fieldset disabled={busy} className="min-w-0">
@@ -109,13 +114,15 @@ export function TryIt() {
               autoCapitalize="off" required maxLength={20_000} readOnly={settings?.demo} disabled={busy}
               aria-describedby="query-help" className="bg-card font-mono text-base leading-relaxed md:text-sm" />
             <p id="query-help" className="mt-2 text-sm text-muted-foreground">
-              {settings?.demo
+              {RECORDED
+                ? "The AI's suggestions, the tests and the timings are all from the recorded run. The pauses between steps are not."
+                : settings?.demo
                 ? "Demo mode: suggestions are scripted for these samples, so no AI is called. The tests and timings are real."
                 : "One SELECT on the sample shop. Your query goes to the AI provider, so leave out anything private."}
             </p>
           </div>
           <Button type="submit" size="lg" disabled={busy || !query.trim()} className="h-11 w-full text-base">
-            {busy ? "Finding a fix" : "Find a fix"}
+            {RECORDED ? (busy ? "Playing the recording" : "Play the recording") : busy ? "Finding a fix" : "Find a fix"}
           </Button>
         </form>
         <section ref={result} aria-label="Result" className={`min-w-0 scroll-mt-20 ${run ? "max-lg:min-h-dvh" : ""}`}>

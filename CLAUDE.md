@@ -11,11 +11,14 @@ An AI agent that fixes slow PostgreSQL queries and proves each fix on a copy of 
 - `.venv/bin/python -m evals.score --mode agent --split build --runs 3`: measure; needs a key in `.env`; costs money unless the model is on a free tier
 - `.venv/bin/python -m evals.attacks --kind hijacked`: 11 scripted attacks, no key; `--kind tricked` tries 9 on the real model
 - `QP_MODEL=demo .venv/bin/python -m queryproof.web`: the website with scripted suggestions, no key; leave out `QP_MODEL=demo` for the real model
+- `npm --prefix web test`: tests for the online demo's playback
+- `npm --prefix web run build:pages`: build the online demo for GitHub Pages, which publishes itself on every push to `main`
 - `npm --prefix web run build`: rebuild the pages; `npm --prefix web run dev` for live editing with the server running
 
 ## Architecture
 - `web.py` is the API and serves `web/dist`. It works on its own copy of the shop (`shop_web`), made fresh at each start and shared with the MCP server.
 - `web/src/try` is the Try it page, `web/src/docs` the Documentation page. shadcn/ui parts are in `web/src/components/ui`.
+- `web/src/recorded.ts` stands in for the API on GitHub Pages and plays back `recorded.json`, real runs of the samples. Record them again when the samples change.
 - `mcp_server.py` lets AI tools look, search and test fixes (`Agent.submit`). It must never get a tool that approves, and must not print.
 - `demo.py` holds the demo model and the sample queries. Samples come from the building cases only.
 - `db.py` holds the database roles. The tester role can open copies only.
